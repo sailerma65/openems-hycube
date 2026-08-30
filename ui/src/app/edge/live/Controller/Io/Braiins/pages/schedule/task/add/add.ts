@@ -22,6 +22,7 @@ type ModeChangeEvent = CustomEvent<{
     selector: "oe-controller-braiins",
     templateUrl: "./add.html",
     changeDetection: ChangeDetectionStrategy.Eager,
+	selector: 'controller-braiins-add-task-component',
     imports: [AddTaskComponent, CommonUiModule],
 })
 export class ControllerBraiinsAddTaskComponent extends JsCalendarAddTaskComponent {
