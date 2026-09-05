@@ -13,11 +13,8 @@ public class UndefinedHandler extends StateHandler<State, Context> {
 		return switch (battery.getStartStopTarget()) {
 		case UNDEFINED -> State.UNDEFINED; // Stuck in undefined state
 		case START -> {
-			if (battery.hasFaults()) {
-				yield State.ERROR; // Faults exist - handle errors
-			} else {
-				yield State.RUNNING; // No faults, start the battery
-			}
+			battery.startCommunication();
+			yield State.INIT_COMM;
 		}
 		case STOP -> State.STOPPED; // Target state is stop -> stop it
 		default -> {

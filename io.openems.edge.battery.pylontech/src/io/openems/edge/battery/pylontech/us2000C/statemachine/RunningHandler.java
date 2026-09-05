@@ -10,16 +10,17 @@ public class RunningHandler extends StateHandler<State, Context> {
 	public State runAndGetNextState(Context context) {
 		var battery = context.getParent();
 
-		if (battery.hasFaults()) {
+		if( !battery.checkCommunication() )
+		{
+			return State.ERROR;
+		}
+		if (battery.hasFaults()  ) {
 			return State.UNDEFINED;
 		}
 
 		if (!context.isBatteryAwake()) {
-			return State.UNDEFINED;
+			return State.GO_RUNNING;
 		}
-
-		// Mark as started
-		battery._setStartStop(StartStop.START);
 
 		return State.RUNNING;
 	}
