@@ -1,5 +1,8 @@
 package io.openems.edge.hycube.ess.statemachine;
 
+import java.time.Duration;
+import java.time.Instant;
+
 import io.openems.common.exceptions.OpenemsError.OpenemsNamedException;
 import io.openems.edge.common.statemachine.StateHandler;
 import io.openems.edge.hycube.ess.HycubeEssImpl;
@@ -16,22 +19,45 @@ public class GoRunningHandler extends StateHandler<State, Context> {
 		return State.GO_RUNNING.toString();
 	}
 
+	private Instant entryAt = Instant.MIN;
+	private boolean initializationDone = false;
+	private boolean batteryConnected = false;
+	
+	private static final int WAIT_AFTER_REMOTE_ON = 30;
+
+	@Override
+	protected void onEntry(Context context) throws OpenemsNamedException {
+
+		this.entryAt = Instant.now();
+		this.initializationDone = false;
+		this.batteryConnected = false;
+	}
+
+
 	@Override
 	public State runAndGetNextState(Context context) throws OpenemsNamedException {
 		final HycubeEssImpl ess = context.getParent();
 
 		// Check for faults before proceeding
-		if (ess.hasFaults()) {
+		if (ess.hasFaults() || ess.getBattery().hasFaults() ) {
 			return State.ERROR;
 		}
 
-		ess.getBattery().start();
+		if( !initializationDone )
+		{
+			// end of initialization:switches on the CBi RAU (Remote actuator unit with lockout)
+			// - use runtime modbus register list
+			// - 
+			ess.initializationDone();
+			
+			initializationDone = true;
+		}
 
-		// end of initialization:switches on the CBi RAU (Remote actuator unit with lockout)
-		// - use runtime modbus register list
-		// - 
-		ess.initializationDone();
+		if (Duration.between(this.entryAt, Instant.now()).getSeconds() > WAIT_AFTER_REMOTE_ON )
+		{
+			return State.RUNNING;
+		}
 
-		return State.RUNNING;
+		return State.GO_RUNNING;
 	}
 }
