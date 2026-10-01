@@ -18,7 +18,7 @@ import io.openems.edge.hycube.ess.statemachine.StateMachine.State;
 public class InitBatteryHandler extends StateHandler<State, Context> {
 	private Instant entryAt = Instant.MIN;
 	
-	private static final int WAIT_SECONDS = 20;
+	private static final int WAIT_SECONDS = 10;
 	
 	private boolean batteryStarted = false;
 	
@@ -52,9 +52,7 @@ public class InitBatteryHandler extends StateHandler<State, Context> {
 		if (Duration.between(this.entryAt, Instant.now()).getSeconds() > WAIT_SECONDS) {
 			if( ess.getBattery().isStarted() && !ess.getBattery().hasFaults() )
 			{
-				ess.connectBattery();
-				
-				return State.CHECKING;
+				return State.READ_STATUS_WORDS;
 			}
 		}
 		
