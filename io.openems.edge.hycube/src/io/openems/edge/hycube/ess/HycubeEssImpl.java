@@ -34,6 +34,7 @@ import io.openems.edge.battery.pylontech.us2000C.PylontechUS2000CBattery;
 import io.openems.edge.bridge.modbus.api.AbstractOpenemsModbusComponent;
 import io.openems.edge.bridge.modbus.api.BridgeModbus;
 import io.openems.edge.bridge.modbus.api.ElementToChannelConverter;
+import io.openems.edge.bridge.modbus.api.ElementToChannelConverters;
 import io.openems.edge.bridge.modbus.api.ModbusComponent;
 import io.openems.edge.bridge.modbus.api.ModbusProtocol;
 import io.openems.edge.bridge.modbus.api.element.DummyRegisterElement;
@@ -232,7 +233,7 @@ public class HycubeEssImpl extends AbstractOpenemsModbusComponent
 			new DummyRegisterElement(0x4009, 0x4009),
 			this.m(HycubeEss.ChannelId.GRID_L1_CURRENT, new SignedWordElement(0x400A)),
 			new DummyRegisterElement(0x400b, 0x4014),
-			this.m(HycubeEss.ChannelId.GRID_FREQUENCY, new UnsignedWordElement(0x4015), ElementToChannelConverter.SCALE_FACTOR_1 ),
+			this.m(HycubeEss.ChannelId.GRID_FREQUENCY, new UnsignedWordElement(0x4015), ElementToChannelConverters.SCALE_FACTOR_1 ),
 			this.m(HycubeEss.ChannelId.GRID_POWER_FACTOR, new SignedWordElement(0x4016)),
 			this.m(HycubeEss.ChannelId.GRID_POWER_L1, new SignedWordElement(0x4017)),
 			this.m(HycubeEss.ChannelId.GRID_REACTIVE_POWER_L1, new SignedWordElement(0x4018)),
@@ -247,7 +248,7 @@ public class HycubeEssImpl extends AbstractOpenemsModbusComponent
 			new DummyRegisterElement(0x4026, 0x402C),
 			this.m(HycubeEss.ChannelId.LOAD_OUTPUT_VOLTAGE_L1, new SignedWordElement(0x402D)),
 			new DummyRegisterElement(0x402E, 0x402F),
-			this.m(HycubeEss.ChannelId.OFF_GRID_FREQUENCY, new UnsignedWordElement(0x4030), ElementToChannelConverter.SCALE_FACTOR_MINUS_2 ),
+			this.m(HycubeEss.ChannelId.OFF_GRID_FREQUENCY, new UnsignedWordElement(0x4030), ElementToChannelConverters.SCALE_FACTOR_MINUS_2 ),
 			this.m(HycubeEss.ChannelId.LOAD_OUTPUT_CURRENT_L1, new UnsignedWordElement(0x4031)),
 			new DummyRegisterElement(0x4032, 0x4033),
 			this.m(HycubeEss.ChannelId.LOAD_OUTPUT_POWER_FACTOR, new SignedWordElement(0x4034)),
@@ -356,7 +357,7 @@ public class HycubeEssImpl extends AbstractOpenemsModbusComponent
 		this._setMaxApparentPower(4600);
 		this._setGridMode(GridMode.ON_GRID);
 		
-		addCopyListener( battery.getCapacityChannel(), SymmetricEss.ChannelId.CAPACITY, ElementToChannelConverter.DIRECT_1_TO_1 );
+		addCopyListener( battery.getCapacityChannel(), SymmetricEss.ChannelId.CAPACITY, ElementToChannelConverters.DIRECT_1_TO_1 );
 
 		IntegerReadChannel chan = this.channel( HycubeEss.ChannelId.SYSTEM_MAX_CHARGE_CURRENT );
 		
@@ -472,7 +473,7 @@ public class HycubeEssImpl extends AbstractOpenemsModbusComponent
 		
 		activePowerChannel.setNextValue(0);
 		
-		addCopyListener( battery.getSocChannel(), SymmetricEss.ChannelId.SOC, ElementToChannelConverter.DIRECT_1_TO_1 );
+		addCopyListener( battery.getSocChannel(), SymmetricEss.ChannelId.SOC, ElementToChannelConverters.DIRECT_1_TO_1 );
 	}
 
 	private void setMaxChargingVoltage( int i_voltage, boolean i_force )

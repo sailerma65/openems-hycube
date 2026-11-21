@@ -12,7 +12,6 @@ import { EvseManualPayload } from "../../js-calender-utils";
     selector: "oe-evse",
     templateUrl: "./add.html",
     changeDetection: ChangeDetectionStrategy.Eager,
-	selector: 'evse-add-task-component',
     imports: [AddTaskComponent, CommonUiModule],
 })
 export class EvseAddTaskComponent extends JsCalendarAddTaskComponent {

@@ -26,6 +26,7 @@ import org.slf4j.LoggerFactory;
 import io.openems.common.exceptions.OpenemsError.OpenemsNamedException;
 import io.openems.common.types.MeterType;
 import io.openems.edge.bridge.modbus.api.ElementToChannelConverter;
+import io.openems.edge.bridge.modbus.api.ElementToChannelConverters;
 import io.openems.edge.common.channel.Channel;
 import io.openems.edge.common.channel.IntegerReadChannel;
 import io.openems.edge.common.channel.value.Value;
@@ -176,13 +177,13 @@ public class HycubePvInverterImpl extends AbstractOpenemsComponent implements Hy
 		}
 		};
 
-		addCopyListener( hyEss.getSumSolarPowerChannel(), ElectricityMeter.ChannelId.ACTIVE_POWER, ElementToChannelConverter.DIRECT_1_TO_1 );
-		addCopyListener( hyEss.getSumSolarPowerChannel(), meterPowerChannel, ElementToChannelConverter.DIRECT_1_TO_1 );
+		addCopyListener( hyEss.getSumSolarPowerChannel(), ElectricityMeter.ChannelId.ACTIVE_POWER, ElementToChannelConverters.DIRECT_1_TO_1 );
+		addCopyListener( hyEss.getSumSolarPowerChannel(), meterPowerChannel, ElementToChannelConverters.DIRECT_1_TO_1 );
 
-		addCopyListener( voltageHycubeChannel, ElectricityMeter.ChannelId.VOLTAGE, ElementToChannelConverter.SCALE_FACTOR_MINUS_2 );
-		addCopyListener( voltageHycubeChannel, meterVoltageChannel, ElementToChannelConverter.SCALE_FACTOR_MINUS_2 );
+		addCopyListener( voltageHycubeChannel, ElectricityMeter.ChannelId.VOLTAGE, ElementToChannelConverters.SCALE_FACTOR_MINUS_2 );
+		addCopyListener( voltageHycubeChannel, meterVoltageChannel, ElementToChannelConverters.SCALE_FACTOR_MINUS_2 );
 		
-		addCopyListener( hyEss.getOffGridFrequencyChannel(), ElectricityMeter.ChannelId.FREQUENCY, ElementToChannelConverter.SCALE_FACTOR_3 );
+		addCopyListener( hyEss.getOffGridFrequencyChannel(), ElectricityMeter.ChannelId.FREQUENCY, ElementToChannelConverters.SCALE_FACTOR_3 );
 		
 		this.channel(  meterPowerOtherA ).setNextValue( Integer.valueOf( 0 ) );
 		this.channel(  meterPowerOtherB ).setNextValue( Integer.valueOf( 0 ) );
