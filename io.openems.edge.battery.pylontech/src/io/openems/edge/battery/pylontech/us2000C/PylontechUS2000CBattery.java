@@ -13,6 +13,7 @@ import io.openems.common.channel.Unit;
 import io.openems.common.types.OpenemsType;
 import io.openems.edge.battery.api.Battery;
 import io.openems.edge.battery.pylontech.us2000C.com.PylontechSerialProtocol.CMD_DESCRIPTORS;
+import io.openems.edge.battery.pylontech.us2000C.com.PylontechSerialProtocol.ManagementInfo;
 import io.openems.edge.battery.pylontech.us2000C.statemachine.StateMachine.State;
 import io.openems.edge.common.channel.Channel;
 import io.openems.edge.common.channel.Doc;
@@ -332,11 +333,13 @@ public interface PylontechUS2000CBattery extends Battery, OpenemsComponent, Star
 	
 	public String getJsonInfo( CMD_DESCRIPTORS descr, int addr );
 	
-	public String getRawInfo( int cmd, int addr );
+	public String getRawInfo( int cmd, int addr, byte[] info );
 
 	public int getParallelDevices();
 	
 	public int getChargePowerLimitByMaxCellVoltage();
 	
 	public int getDischargePowerLimitByMinCellVoltage();
+	
+	public ManagementInfo getManagementInfo( int addr );
 }

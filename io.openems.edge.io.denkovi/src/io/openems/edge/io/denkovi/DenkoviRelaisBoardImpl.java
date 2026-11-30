@@ -50,6 +50,8 @@ public class DenkoviRelaisBoardImpl extends AbstractOpenemsComponent
 
 		private boolean[] actualValues;
 		
+		private boolean debugMode = false;
+		
 		@Reference
 		private BridgeHttpFactory httpBridgeFactory;
 
@@ -73,6 +75,8 @@ public class DenkoviRelaisBoardImpl extends AbstractOpenemsComponent
 			
 			this.httpBridge = this.httpBridgeFactory.get();
 
+			debugMode = config.debugMode();
+			
 			// Generate OutputChannels
 			this.writeChannels = new BooleanWriteChannel[config.numberOfOutputs()];
 			this.actualValues = new boolean[config.numberOfOutputs()];
@@ -89,9 +93,12 @@ public class DenkoviRelaisBoardImpl extends AbstractOpenemsComponent
 				this.logInfo(this.log, "Creating Denkovi DigitalOutput [" + channel.address() + "]");
 				// register listener for write-events on the channel to set its new value
 				channel.onSetNextWrite(value -> {
-					this.logInfo(this.log,
+					if( debugMode )
+					{
+						this.logInfo(this.log,
 							"DigitalOutput [" + channel.address() + "] was turned " + (value ? "ON" : "OFF"));
-					channel.setNextValue(value);
+						channel.setNextValue(value);
+					}
 				});
 				this.writeChannels[i] = channel;
 			}
