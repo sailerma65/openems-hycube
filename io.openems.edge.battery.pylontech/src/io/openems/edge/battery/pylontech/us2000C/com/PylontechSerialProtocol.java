@@ -25,6 +25,13 @@ public class PylontechSerialProtocol {
 	public static final int CMD_KEY_GET_SYSTEM_PARAMETERS = 0x47;
 	public static final int CMD_KEY_GET_MANUFACTURER_INFO = 0x51;
 	public static final int CMD_KEY_GET_MANAGEMENT_INFO = 0x92;
+	
+	public static final int CMD_KEY_SET_CHARGE_DISCHARGE_MANAGEMENT = 0x94; // INFO-Block = 9 Bytes
+																// 1 byte = (same as address)
+																// 2 bytes: Recommended charge voltage upper limit
+																// 2 bytes: Recommended discharge voltage lower limit
+																// 2 bytes: Max. charge current
+																// 2 bytes: Min. discharge current (negative value)
 	public static final int CMD_KEY_GET_SERIAL_NUMBER = 0x93;
 	
 	public static enum CMD_DESCRIPTORS {
@@ -35,7 +42,7 @@ public class PylontechSerialProtocol {
 		CMD_GET_MANUFACTURER_INFO(CMD_KEY_GET_MANUFACTURER_INFO,"getManufacturerInfo"), 
 		CMD_GET_MANAGEMENT_INFO(CMD_KEY_GET_MANAGEMENT_INFO,"getManagementInfo"),
 		CMD_GET_SERIAL_NUMBER(CMD_KEY_GET_SERIAL_NUMBER,"getSerialNumber"), 
-		CMD_SET_CHARGE_DISCHARGE_MANAGEMENT(0x94), 
+		CMD_SET_CHARGE_DISCHARGE_MANAGEMENT(CMD_KEY_SET_CHARGE_DISCHARGE_MANAGEMENT, "setChargeDischarge" ), 
 		CMD_TURNOFF(0x95),
 		CMD_GET_FIRMWARE_INFO(0x96), 
 		CMD_RETRIEVE_BATT_BASIC_INFO(0x60), 
@@ -522,10 +529,20 @@ public class PylontechSerialProtocol {
 
 	public static ManufacturerInfo parseManufacturerInfo(byte[] info) {
 		ReadCursor c = new ReadCursor(info);
-		String deviceName = c.readAscii(10);
-		byte[] versionBytes = c.readBytes(2);
-		String softwareVersion = "%c.%c".formatted(('0' + versionBytes[0]), ('0' + versionBytes[1]));
-		String manufacturerName = c.readAscii(c.remaining());
+		
+		String deviceName = c.remaining() > 10 ? c.readAscii(10) : "unknown";
+		String softwareVersion;
+		if( c.remaining() >= 2 )
+		{
+			byte[] versionBytes = c.readBytes(2);
+			softwareVersion  = "%c.%c".formatted(('0' + versionBytes[0]), ('0' + versionBytes[1]));
+		}
+		else
+		{
+			softwareVersion = "unknown";
+		}
+		
+		String manufacturerName = c.remaining() > 0 ? c.readAscii(c.remaining()) : "unknown";
 
 		return new ManufacturerInfo(deviceName, softwareVersion, manufacturerName);
 

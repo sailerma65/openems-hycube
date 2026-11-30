@@ -7,10 +7,10 @@ import static org.osgi.service.component.annotations.ReferencePolicyOption.GREED
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 
 import javax.servlet.Servlet;
@@ -32,6 +32,7 @@ import org.slf4j.LoggerFactory;
 import io.openems.edge.battery.api.Battery;
 import io.openems.edge.battery.pylontech.us2000C.PylontechUS2000CBattery;
 import io.openems.edge.battery.pylontech.us2000C.com.PylontechSerialProtocol.CMD_DESCRIPTORS;
+import io.openems.edge.battery.pylontech.us2000C.com.PylontechSerialProtocol.ManagementInfo;
 import io.openems.edge.common.channel.Channel;
 import io.openems.edge.common.component.OpenemsComponent;
 
@@ -94,6 +95,21 @@ public class PylontechUS2000CInfo extends HttpServlet implements Servlet, Openem
         // Wird aufgerufen, wenn die Komponente gestoppt oder gelöscht wird
     }
 
+    private double getDoubleParameter( String param, double defaultValue  )
+    {
+    	double result = defaultValue;
+    
+    	try
+    	{
+    		result = Double.parseDouble(param);
+    	}
+    	catch( Exception ex )
+    	{
+    		// use default 
+    	}
+    	return result;
+    }
+    
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
@@ -183,9 +199,46 @@ public class PylontechUS2000CInfo extends HttpServlet implements Servlet, Openem
 	        
 	        int addr = addrStr == null ? 2 : Integer.parseInt(addrStr);
 	        
+	        byte[] infoBlock = null;
+	        
+	        if( addr != -1 && cmd == PylontechSerialProtocol.CMD_KEY_SET_CHARGE_DISCHARGE_MANAGEMENT )
+	        {
+	        	ManagementInfo managementInfo = pyBattery.getManagementInfo(addr);
+	        	
+	        	if( managementInfo != null )
+	        	{
+	        		double maxChargeVoltage = 52.8;
+	        		double minDischargeVoltage = 45.0;
+	        		double maxChargeCurrent = 25.0;
+	        		double minDishargeCurrent = -25.0;
+	        		
+	        		maxChargeVoltage = getDoubleParameter( request.getParameter( "maxV" ), maxChargeVoltage );
+	        		
+	        		minDischargeVoltage = getDoubleParameter( request.getParameter( "minV" ), minDischargeVoltage );
+	        		
+	        		maxChargeCurrent = getDoubleParameter( request.getParameter( "maxA" ), maxChargeCurrent );
+
+	        		minDishargeCurrent = getDoubleParameter( request.getParameter( "minA" ), minDishargeCurrent );
+	        		
+	        		ByteBuffer bufferToWrite = ByteBuffer.allocate(9);
+	        		
+	        		bufferToWrite.put( ( byte )addr );
+	        		
+	        		bufferToWrite.putShort( ( short )( maxChargeVoltage * 1000 ) );
+	        		
+	        		bufferToWrite.putShort( ( short )( minDischargeVoltage * 1000 ) );
+	        		
+	        		bufferToWrite.putShort( ( short )( maxChargeCurrent * 10 ) );
+	        		
+	        		bufferToWrite.putShort( ( short )( minDishargeCurrent * 10 ) );
+	        		
+	        		infoBlock = bufferToWrite.array();
+	        	}
+	        }
+	        
 	        if( addr == -1 || ( addr >= 2 && addr < 2 + pyBattery.getParallelDevices() ) )
 	        {
-	        	String responseString = rawFormat ? pyBattery.getRawInfo( cmd , addr ) : pyBattery.getJsonInfo( descr, addr);
+	        	String responseString = rawFormat ? pyBattery.getRawInfo( cmd , addr, infoBlock ) : pyBattery.getJsonInfo( descr, addr);
 	        	
 	        	response.getWriter().write( responseString );
 	        }

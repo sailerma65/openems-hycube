@@ -23,8 +23,6 @@ import org.osgi.service.metatype.annotations.Designate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.google.common.util.concurrent.AtomicDouble;
-
 import io.openems.common.exceptions.OpenemsError.OpenemsNamedException;
 import io.openems.common.channel.AccessMode;
 import io.openems.common.channel.PersistencePriority;
@@ -36,6 +34,7 @@ import io.openems.edge.battery.protection.BatteryProtection;
 import io.openems.edge.battery.pylontech.us2000C.PylontechProtocolWorker.FrameData;
 import io.openems.edge.battery.pylontech.us2000C.com.PylontechSerialProtocol;
 import io.openems.edge.battery.pylontech.us2000C.com.PylontechSerialProtocol.CMD_DESCRIPTORS;
+import io.openems.edge.battery.pylontech.us2000C.com.PylontechSerialProtocol.ManagementInfo;
 import io.openems.edge.battery.pylontech.us2000C.com.SerialReadWrite;
 import io.openems.edge.battery.pylontech.us2000C.statemachine.Context;
 import io.openems.edge.battery.pylontech.us2000C.statemachine.StateMachine;
@@ -169,6 +168,8 @@ public class PylontechUS2000CBatteryImpl extends AbstractOpenemsComponent implem
 		
 		m_worker.activate( config.id() + "Worker" );
 
+		m_worker.setDebugMode( config.debugMode() );
+		
 		this.batteryProtection = BatteryProtection.create(this) //
 				.applyBatteryProtectionDefinition(protectionDef,
 						this.componentManager) //
@@ -844,8 +845,8 @@ DISCHARGE_OVER_TEMPERATURE_PROTECTION
 	}
 
 	@Override
-	public String getRawInfo(int cmd, int addr ) {
-		return m_worker.getRawData(cmd, addr);
+	public String getRawInfo(int cmd, int addr, byte[] infoBlock ) {
+		return m_worker.getRawData(cmd, addr, infoBlock );
 	}
 
 
@@ -891,5 +892,15 @@ DISCHARGE_OVER_TEMPERATURE_PROTECTION
 	public int getDischargePowerLimitByMinCellVoltage()
 	{
 		return m_dischargePowerLimitByMinCellVoltage.get();
+	}
+	
+	@Override
+	public ManagementInfo getManagementInfo( int addr )
+	{
+		if( addr >= PY_START_ADDRESS && addr < PY_START_ADDRESS + m_numberOfDevices )
+		{
+			return m_managementInfos[addr];
+		}
+		return null;
 	}
 }

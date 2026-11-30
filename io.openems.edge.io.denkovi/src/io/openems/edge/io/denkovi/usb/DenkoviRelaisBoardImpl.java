@@ -74,6 +74,8 @@ public class DenkoviRelaisBoardImpl extends AbstractOpenemsComponent
 		
 		private int currentBitmask = 0;
 		
+		private boolean debugMode = false;
+		
 		public DenkoviRelaisBoardImpl() {
 			super(//
 					OpenemsComponent.ChannelId.values(), //
@@ -243,6 +245,8 @@ public class DenkoviRelaisBoardImpl extends AbstractOpenemsComponent
 		private void activate(ComponentContext context, Config config) {
 			super.activate(context, config.id(), config.alias(), config.enabled());
 
+			debugMode = config.debugMode();
+			
 			initUsbDevice( config.usbBus(), config.usbPort() );
 			
 			// Generate OutputChannels
@@ -262,8 +266,11 @@ public class DenkoviRelaisBoardImpl extends AbstractOpenemsComponent
 				channel.onSetNextWrite(value -> {
 					if( channel.value().get() != value )
 					{
-						this.logInfo(this.log,
-							"DigitalOutput [" + channel.address() + "] was turned " + (value ? "ON" : "OFF"));
+						if( debugMode )
+						{
+							this.logInfo(this.log,
+									"DigitalOutput [" + channel.address() + "] was turned " + (value ? "ON" : "OFF"));
+						}
 					}
 					channel.setNextValue(value);
 				});
