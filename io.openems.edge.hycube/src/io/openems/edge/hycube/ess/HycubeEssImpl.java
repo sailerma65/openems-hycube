@@ -156,7 +156,7 @@ public class HycubeEssImpl extends AbstractOpenemsModbusComponent
 			new InitValidation( HycubeEss.ChannelId.INIT_BATTERY_DISCHARGE_SOC,  15 ), // 0x405B
 			new InitValidation( HycubeEss.ChannelId.INIT_MAX_AC_OUTPUT_POWER,  4600 ), // 0x4064
 			new InitValidation( HycubeEss.ChannelId.INIT_GRID_CODE,  3 ), // 0x4063
-			new InitValidation( HycubeEss.ChannelId.FINAL_CHARGING_VOLTAGE,  528 ), // 0x405C
+			new InitValidation( HycubeEss.ChannelId.FINAL_CHARGING_VOLTAGE,  535 ), // 0x405C
 			new InitValidation( HycubeEss.ChannelId.FINAL_DISCHARGING_VOLTAGE,  455 ), // 0x405D
 			new InitValidation( HycubeEss.ChannelId.EMERGENCY_POWER_OUTPUT_MODE,  0x00EE ), // 0x40A1
 			new InitValidation( HycubeEss.ChannelId.INIT_POWER_FACTOR_MODE,  0 ), // 0x4053

@@ -164,8 +164,8 @@
             </li>
 
             <li class="dropdown">
-                <span class="dropdown-btn">Manufacturer Info</span>
-                <div class="dropdown-content" id="menu-ManufacturerInfo"></div>
+                <span class="dropdown-btn">System Parameter Info</span>
+                <div class="dropdown-content" id="menu-SystemParameters"></div>
             </li>
 
             <li class="dropdown">
@@ -198,7 +198,7 @@
         var {ANZAHL_GERAETE} 
 
         // Die Namen der abzurufenden Informationen
-        var infoTypes = ['SerialNumber', 'ManufacturerInfo', 'AnalogValue', 'AlarmInfo', 'ManagementInfo'];
+        var infoTypes = ['SerialNumber', 'SystemParameters', 'AnalogValue', 'AlarmInfo', 'ManagementInfo'];
 
         // Dynamische Generierung der Dropdown-Links über klassische String-Verkettung
         function renderMenus() {
