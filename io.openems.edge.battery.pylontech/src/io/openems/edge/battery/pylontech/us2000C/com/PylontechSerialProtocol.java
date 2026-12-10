@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Hashtable;
 import java.util.Objects;
 import java.util.logging.Logger;
 /**
@@ -97,11 +98,24 @@ public class PylontechSerialProtocol {
 	private ByteArrayOutputStream m_receiveBuffer = new ByteArrayOutputStream();
 
 	private long m_receiveStartTime;
+	private boolean wattCycleMode = true;
 
+	private final Hashtable<Integer, CMD_DESCRIPTORS> commandTypeMap = new Hashtable<Integer, PylontechSerialProtocol.CMD_DESCRIPTORS>();
+	
 	public PylontechSerialProtocol(SerialReadWrite _connection) {
 		connection = _connection;
+		
+		for( CMD_DESCRIPTORS value : CMD_DESCRIPTORS.values() )
+		{
+			commandTypeMap.put(value.getCmd(), value);
+		}
 	}
 
+	public CMD_DESCRIPTORS getDescriptorByCmd( int cmd )
+	{
+		return commandTypeMap.get(cmd);
+	}
+	
 	public void startWork() {
 		connection.ensurePortIsOpen();
 
@@ -527,7 +541,7 @@ public class PylontechSerialProtocol {
 
 	}
 
-	public static ManufacturerInfo parseManufacturerInfo(byte[] info) {
+	public ManufacturerInfo parseManufacturerInfo(byte[] info) {
 		ReadCursor c = new ReadCursor(info);
 		
 		String deviceName = c.remaining() > 10 ? c.readAscii(10) : "unknown";
@@ -559,7 +573,7 @@ public class PylontechSerialProtocol {
 
 	}
 
-	public static ManagementInfo parseManagementInfo(byte[] info) {
+	public ManagementInfo parseManagementInfo(byte[] info) {
 		ReadCursor c = new ReadCursor(info);
 		@SuppressWarnings("unused")
 		int commandValue = c.readUInt8();
@@ -587,7 +601,7 @@ public class PylontechSerialProtocol {
 			double dischargeCurrentLimit ) {
 	}
 	
-	public static SystemParameters parseSystemParameters(byte[] info) {
+	public SystemParameters parseSystemParameters(byte[] info) {
 		ReadCursor c = new ReadCursor(info);
 		@SuppressWarnings("unused")
 		int commandValue = c.readUInt8();
@@ -611,7 +625,7 @@ public class PylontechSerialProtocol {
 				moduleUnderVoltageLimit, dischargeHighTempLimit, dischargeLowTempLimit, dischargeCurrentLimit );
 	}
 
-	public static String parseModuleSerialNumber(byte[] info) {
+	public String parseModuleSerialNumber(byte[] info) {
 		ReadCursor c = new ReadCursor(info);
 		@SuppressWarnings("unused")
 		int commandValue = c.readUInt8();
@@ -687,7 +701,7 @@ public class PylontechSerialProtocol {
 			short cellOVWarnings ) {
 	}
 
-	public static AlarmInfo parseAlarm(byte[] info, int address ) {
+	public AlarmInfo parseAlarm(byte[] info, int address ) {
 		ReadCursor c = new ReadCursor(info);
 		@SuppressWarnings("unused")
 		int dataFlag = c.readUInt8();
@@ -757,7 +771,7 @@ public class PylontechSerialProtocol {
 			double averageBmsTemperature, double[] groupedCellsTemperatures ) {
 	}
 
-	private static ModuleValues parseModuleValues(ReadCursor c) {
+	private ModuleValues parseModuleValues(ReadCursor c) {
 		int numberOfCells = c.readUInt8();
 
 		double[] cellVoltages = new double[numberOfCells];
@@ -779,6 +793,12 @@ public class PylontechSerialProtocol {
 		}
 
 		double current = toAmp(c.readInt16());
+		
+		if( wattCycleMode )
+		{
+			current = current / 100.0;
+		}
+		
 		double voltage = toVolt(c.readUInt16());
 		double power = current * voltage;
 
@@ -800,7 +820,7 @@ public class PylontechSerialProtocol {
 				groupedCellsTemperatures  );
 	}
 
-	public static ModuleValues parseValuesSingle(byte[] info) {
+	public ModuleValues parseValuesSingle(byte[] info) {
 		ReadCursor c = new ReadCursor(info);
 
 		// command value == addr
@@ -826,6 +846,10 @@ public class PylontechSerialProtocol {
 
 	private static double toCelsius(int value) {
 		return (value - 2731) / 10.0;
+	}
+
+	public void setWattCycleMode(boolean _wattCycleMode) {
+		wattCycleMode = _wattCycleMode;
 	}
 
 }
