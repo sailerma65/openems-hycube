@@ -59,6 +59,7 @@ class PylontechProtocolWorker extends AbstractWorker{
 		int address;
 		int cmd;
 		Frame frame;
+		CMD_DESCRIPTORS descriptor;
 		
 		Object data;
 		Type dataType;
@@ -68,33 +69,34 @@ class PylontechProtocolWorker extends AbstractWorker{
 			address = _address;
 			cmd = _cmd;
 			frame = _frame;
+			descriptor = pylontechAdapter.getDescriptorByCmd(_cmd);
 			
 			switch( _cmd )
 			{
 			case PylontechSerialProtocol.CMD_KEY_GET_SERIAL_NUMBER:
-				data = PylontechSerialProtocol.parseModuleSerialNumber( frame.info() );
+				data = pylontechAdapter.parseModuleSerialNumber( frame.info() );
 				dataType = String.class;
 				break;
 			case PylontechSerialProtocol.CMD_KEY_GET_MANUFACTURER_INFO:
-				data = PylontechSerialProtocol.parseManufacturerInfo(frame.info());
+				data = pylontechAdapter.parseManufacturerInfo(frame.info());
 				dataType = ManufacturerInfo.class;
 				
 				break;
 			case PylontechSerialProtocol.CMD_KEY_GET_SYSTEM_PARAMETERS:
-				data = PylontechSerialProtocol.parseSystemParameters(frame.info());
+				data = pylontechAdapter.parseSystemParameters(frame.info());
 				dataType = SystemParameters.class;
 				break;
 			case PylontechSerialProtocol.CMD_KEY_GET_ALARM_INFO:
-				data = PylontechSerialProtocol.parseAlarm(frame.info(), address );
+				data = pylontechAdapter.parseAlarm(frame.info(), address );
 				dataType = AlarmInfo.class;
 				break;
 			case PylontechSerialProtocol.CMD_KEY_GET_ANALOG_VALUE:
-				data = PylontechSerialProtocol.parseValuesSingle(frame.info());
+				data = pylontechAdapter.parseValuesSingle(frame.info());
 				dataType = ModuleValues.class;
 				
 				break;
 			case PylontechSerialProtocol.CMD_KEY_GET_MANAGEMENT_INFO:
-				data = PylontechSerialProtocol.parseManagementInfo(frame.info());
+				data = pylontechAdapter.parseManagementInfo(frame.info());
 				dataType = ManagementInfo.class;
 				break;
 			default:
@@ -123,6 +125,7 @@ class PylontechProtocolWorker extends AbstractWorker{
 	
 	enum PYLONTECH_COMM_STATE{
 		INACTIVE,
+		WAIT_RECEIVE_EMPTY,
 		SCAN_DEVICES,
 		INITIAL_POLL,
 		RUNNING
@@ -217,6 +220,7 @@ class PylontechProtocolWorker extends AbstractWorker{
 
 	private PYLONTECH_COMM_STATE commState = PYLONTECH_COMM_STATE.INACTIVE;
 	
+	private int initialTimeout;
 	
 	private boolean activated = false;
 
@@ -234,10 +238,13 @@ class PylontechProtocolWorker extends AbstractWorker{
 
 	private boolean m_debugMode = false;
 
+	private boolean wattCycleMode = true;
+
 	void setSerialInterface( SerialReadWrite _connection )
 	{
 		serialConnection = _connection;
 		pylontechAdapter = new PylontechSerialProtocol(serialConnection);
+		pylontechAdapter.setWattCycleMode( wattCycleMode );
 	}
 	
 	@Override
@@ -281,7 +288,9 @@ class PylontechProtocolWorker extends AbstractWorker{
 		
 		deviceCheckCycle = 0;
 		
-		commState = PYLONTECH_COMM_STATE.SCAN_DEVICES;
+		commState = PYLONTECH_COMM_STATE.WAIT_RECEIVE_EMPTY;
+		
+		initialTimeout = 20;
 		
 		commDirection = PYLONTECH_COMM_DIR.REQUEST;
 		
@@ -291,27 +300,53 @@ class PylontechProtocolWorker extends AbstractWorker{
 		
 		pollMax = PylontechUS2000CBatteryImpl.PY_START_ADDRESS + PylontechUS2000CBatteryImpl.PY_MAX_DEVICES;
 		
+		log.info("start communication");
+		
 		startNextCycle();
+	}
+	
+	private int getNextLowPrioPollAddress()
+	{
+		return pollAddressLowPrio;
+	}
+	
+	private PYLONTECH_POLL_CYCLE getNextLowPrioPollCycle()
+	{
+		return pylontechPollCycleLowPrio;
+	}
+	
+	private boolean nextAndLowPrioDone()
+	{
+		pollAddressLowPrio++;
+		
+		if( pollAddressLowPrio >= pollMax )
+		{
+			pollAddressLowPrio = PylontechUS2000CBatteryImpl.PY_START_ADDRESS;
+			
+			pylontechPollCycleLowPrio = ( pylontechPollCycleLowPrio == PYLONTECH_POLL_CYCLE.RUN_CMD_GET_ALARM_INFO ) ? 
+					PYLONTECH_POLL_CYCLE.RUN_CMD_GET_MANAGEMENT_INFO : PYLONTECH_POLL_CYCLE.RUN_CMD_GET_ALARM_INFO;
+			
+			return ( pylontechPollCycleLowPrio == PYLONTECH_POLL_CYCLE.RUN_CMD_GET_ALARM_INFO );
+		}
+		return false;
 	}
 	
 	public synchronized void startNextCycle()
 	{
-		if( pylontechPollCycle == PYLONTECH_POLL_CYCLE.INACTIVE  && commState != PYLONTECH_COMM_STATE.INACTIVE )
+		if( pylontechPollCycle == PYLONTECH_POLL_CYCLE.INACTIVE  && commState == PYLONTECH_COMM_STATE.RUNNING )
 		{
 			if( m_debugMode )
 			{
 				log.info( "starting next cycle..." );
 			}
 
-			if( commState == PYLONTECH_COMM_STATE.SCAN_DEVICES )
-			{
-				pylontechPollCycle = PYLONTECH_POLL_CYCLE.SCAN_SERIAL_NUMBER;
-			}
-			else
-			{
-				pylontechPollCycle = PYLONTECH_POLL_CYCLE.RUN_ANALOG_VALUES;
-			}
-			pollAddress = PY_MAX_DEVICE_CHECK_CYCLES;
+			pylontechPollCycle = PYLONTECH_POLL_CYCLE.RUN_ANALOG_VALUES;
+			pollAddress = PylontechUS2000CBatteryImpl.PY_START_ADDRESS;
+		}
+		else if( commState == PYLONTECH_COMM_STATE.WAIT_RECEIVE_EMPTY )
+		{
+			pylontechPollCycle = PYLONTECH_POLL_CYCLE.SCAN_SERIAL_NUMBER;
+			pollAddress = PylontechUS2000CBatteryImpl.PY_START_ADDRESS;
 		}
 		else
 		{
@@ -356,6 +391,15 @@ class PylontechProtocolWorker extends AbstractWorker{
 		
 		synchronized( this )
 		{
+			if( commState == PYLONTECH_COMM_STATE.WAIT_RECEIVE_EMPTY )
+			{
+				if( --initialTimeout <= 0 )
+				{
+					commState = PYLONTECH_COMM_STATE.SCAN_DEVICES;
+				}
+				return;
+			}
+			
 			if( currentInsertedCycle == null && !insertedCycles.isEmpty() && commDirection == PYLONTECH_COMM_DIR.REQUEST )
 			{
 				currentInsertedCycle = insertedCycles.removeFirst();
@@ -376,10 +420,18 @@ class PylontechProtocolWorker extends AbstractWorker{
 			
 			if( currentInsertedCycle != null )
 			{
+				if( m_debugMode )
+				{
+					log.info( "Sending inserted command 0x" + Integer.toHexString( currentInsertedCycle.cmd ) + " to address " + currentInsertedCycle.address );
+				}
 				pylontechAdapter.sendCmdRaw( currentInsertedCycle.address, currentInsertedCycle.cmd, currentInsertedCycle.infoBlock );
 			}
 			else
 			{
+				if( m_debugMode )
+				{
+					log.info( "Sending cyclic command " + currentPollCycle.descriptor.getQueryName() + " to address " + pollAddress );
+				}
 				pylontechAdapter.sendCmdWithAddressInfo( pollAddress, currentPollCycle.descriptor );
 			}
 			commDirection = PYLONTECH_COMM_DIR.RESPONSE;
@@ -408,7 +460,7 @@ class PylontechProtocolWorker extends AbstractWorker{
 						
 						if( m_debugMode )
 						{
-							log.info( "Received frame type " + data.dataType.getTypeName() + ", addr " + pollAddress );
+							log.info( "Received frame type " + data.descriptor.getQueryName() + ", addr " + receivedFrame.address() );
 						}
 						
 						synchronized (receivedFrames ) {
@@ -422,7 +474,7 @@ class PylontechProtocolWorker extends AbstractWorker{
 						switch( currentPollCycle )
 						{
 						case SCAN_SERIAL_NUMBER:
-			        		String parsedSerialNumber = PylontechSerialProtocol.parseModuleSerialNumber(receivedFrame.info());
+			        		String parsedSerialNumber = pylontechAdapter.parseModuleSerialNumber(receivedFrame.info());
 			        		
 			        		boolean nullString = isNullString(parsedSerialNumber);
 			        		
@@ -482,36 +534,31 @@ class PylontechProtocolWorker extends AbstractWorker{
 	
 							if( pollAddress >= pollMax )
 							{
-								pollAddress = pollAddressLowPrio;
-								nextPollCycle = pylontechPollCycleLowPrio; // TODO
+								pollAddress = getNextLowPrioPollAddress();
+								nextPollCycle = getNextLowPrioPollCycle(); // TODO
 							}
 					        break;
 						case RUN_CMD_GET_ALARM_INFO:
-							// read values
-							
-							pollAddressLowPrio++;
-							
-							if( pollAddressLowPrio >= pollMax )
-							{
-								pollAddressLowPrio = PylontechUS2000CBatteryImpl.PY_START_ADDRESS;
-								
-								pylontechPollCycleLowPrio = PYLONTECH_POLL_CYCLE.RUN_CMD_GET_MANAGEMENT_INFO;
-							}
-							
-							pollAddress = PylontechUS2000CBatteryImpl.PY_START_ADDRESS;
-							nextPollCycle = PYLONTECH_POLL_CYCLE.INACTIVE;
-					        break;
 						case RUN_CMD_GET_MANAGEMENT_INFO:
 							// read values
-
-							pollAddressLowPrio++;
-	
+						
+							boolean lowPrioDone = nextAndLowPrioDone();
+							
 							synchronized( this )
 							{
-								if( continuePolling )
+								if( commState == PYLONTECH_COMM_STATE.INITIAL_POLL )
+								{
+
+									pollAddress = getNextLowPrioPollAddress();
+									nextPollCycle = getNextLowPrioPollCycle(); // TODO
+								}
+								else if( continuePolling )
 								{
 									continuePolling = false;
 									nextPollCycle = PYLONTECH_POLL_CYCLE.RUN_ANALOG_VALUES;
+									pollAddress = PylontechUS2000CBatteryImpl.PY_START_ADDRESS;
+
+									break;
 								}
 								else
 								{
@@ -519,16 +566,9 @@ class PylontechProtocolWorker extends AbstractWorker{
 								}
 							}
 							
-							pollAddress = PylontechUS2000CBatteryImpl.PY_START_ADDRESS;
-
-							if( pollAddressLowPrio >= pollMax )
+							if( lowPrioDone )
 							{
-								pollAddressLowPrio = PylontechUS2000CBatteryImpl.PY_START_ADDRESS;
-
-								pollAddress = pollAddressLowPrio;
-
-								pylontechPollCycleLowPrio = PYLONTECH_POLL_CYCLE.RUN_CMD_GET_ALARM_INFO;
-
+								
 								if( commState == PYLONTECH_COMM_STATE.RUNNING && System.currentTimeMillis() - lastDeviceLookup > REPOLL_TIME )
 								{
 									// try to poll the next device
@@ -545,10 +585,11 @@ class PylontechProtocolWorker extends AbstractWorker{
 								    //m_valueCycles = PY_VALUE_CYCLES;
 								    pollErrorCount = 0;
 								
-								    commState = PYLONTECH_COMM_STATE.RUNNING;
+									log.info( "goto state RUNNING");
+
+									commState = PYLONTECH_COMM_STATE.RUNNING;
 								}
 							}	
-
 					        break;
 						case INACTIVE:
 						default:
@@ -918,5 +959,17 @@ class PylontechProtocolWorker extends AbstractWorker{
 		}
 		
 		return new FrameData( address, cmd, frame );
+	}
+
+	public void setWattCycleMode(boolean _wattCycleMode) 
+	{
+		wattCycleMode = _wattCycleMode;
+		
+		if( pylontechAdapter != null )
+		{
+			pylontechAdapter.setWattCycleMode(_wattCycleMode);
+		}
+		
+		
 	}
 }

@@ -25,6 +25,9 @@ import io.openems.edge.common.startstop.StartStopConfig;
 	@AttributeDefinition(name = "Serial interface", description = "Serial interface identifier")
 	String serialInterfaceId() default "";
 
+	@AttributeDefinition(name = "WattCycle", description = "WattCycle protocol adaptions")
+	boolean wattCycleMode() default true;
+
 	@AttributeDefinition(name = "Debug", description = "Enable debug mode?")
 	boolean debugMode() default false;
 

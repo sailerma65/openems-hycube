@@ -168,6 +168,8 @@ public class PylontechUS2000CBatteryImpl extends AbstractOpenemsComponent implem
 		
 		m_worker.activate( config.id() + "Worker" );
 
+		m_worker.setWattCycleMode( config.wattCycleMode() );
+		
 		m_worker.setDebugMode( config.debugMode() );
 		
 		this.batteryProtection = BatteryProtection.create(this) //
