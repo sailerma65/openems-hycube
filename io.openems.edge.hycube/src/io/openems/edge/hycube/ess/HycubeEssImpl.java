@@ -395,11 +395,26 @@ public class HycubeEssImpl extends AbstractOpenemsModbusComponent
 
 		EnumReadChannel gridModeChannel = this.channel( SymmetricEss.ChannelId.GRID_MODE );
 		
-		chan.onChange( (oldValue, newValue) -> 
+		chan.onChange( (_, newValue) -> 
 		{
 			float gridVoltage = newValue.get() * 0.1f;
 			
-			GridMode mode = ( gridVoltage > 200.0f ) ? GridMode.ON_GRID : GridMode.OFF_GRID;
+			GridMode mode = ( gridVoltage > 40.0f ) ? GridMode.ON_GRID : GridMode.OFF_GRID;
+			
+			if( stateMachine.getCurrentState() == State.RUNNING && config.emergencyPowerOutputMode() == EmergencyPowerMode.OFF_GRID )
+			{
+				IntegerWriteChannel wrChannel = this.channel(HycubeEss.ChannelId.EMERGENCY_POWER_OUTPUT_MODE);
+				
+				int value = ( mode == GridMode.ON_GRID ) ? 0x00EE: 0xEE00;
+				
+				try {
+					wrChannel.setNextWriteValue(value);
+					wrChannel.setNextValue(value);
+				} catch (OpenemsNamedException e) {
+					logError( this.log, "Error writing EMERGENCY_POWER_OUTPUT_MODE" + e.getMessage() );
+				}
+
+			}
 			
 			gridModeChannel._setNextValue( mode.ordinal() );
 		} );
@@ -410,14 +425,14 @@ public class HycubeEssImpl extends AbstractOpenemsModbusComponent
 
 		IntegerReadChannel solarSum = this.channel( HycubeEss.ChannelId.SOLAR_SUM_POWER );
 
-		solar2.onChange( (oldValue, solar2Power) -> 
+		solar2.onChange( (_, solar2Power) -> 
 		{
 			int sum = solar1.getNextValue().get() + solar2Power.get();
 			
 			solarSum.setNextValue( sum );
 		} );
 
-		solar1.onChange( (oldValue, solar1Power) -> 
+		solar1.onChange( (_, solar1Power) -> 
 		{
 			int sum = solar2.getNextValue().get() + solar1Power.get();
 			
@@ -474,6 +489,22 @@ public class HycubeEssImpl extends AbstractOpenemsModbusComponent
 		activePowerChannel.setNextValue(0);
 		
 		addCopyListener( battery.getSocChannel(), SymmetricEss.ChannelId.SOC, ElementToChannelConverters.DIRECT_1_TO_1 );
+		
+		for( InitValidation val : INIT_CHANNEL_LIST_AFTER_SWITCH )
+		{
+			if( val.getChannelId() == HycubeEss.ChannelId.EMERGENCY_POWER_OUTPUT_MODE )
+			{
+				int value = switch( config.emergencyPowerOutputMode() )
+				{
+					case ALWAYS_OFF -> { yield 0x00EE; }
+					case OFF_GRID -> { yield 0x00EE; }
+					case ALWAYS_ON -> { yield 0xEE00; }
+			
+				};
+
+				val.setInitialValue( value );
+			}
+		}
 	}
 
 	private void setMaxChargingVoltage( int i_voltage, boolean i_force )

@@ -22,4 +22,8 @@ public class InitValidation {
 		return initialValue;
 	}
 
+	public void setInitialValue( int i_value )
+	{
+		initialValue = i_value;
+	}
 }

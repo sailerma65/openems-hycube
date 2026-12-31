@@ -59,6 +59,8 @@ public @interface Config {
 	@AttributeDefinition(name = "Max. charge voltage", description = "Max. charge voltage: if <= 0.0 value from BMS is used")
 	double maxChargeVoltage() default 0.0;
 
-	String webconsole_configurationFactory_nameHint() default "Hycube ESS [{id}]";
+	@AttributeDefinition(name = "Emergency output mode", description = "Output: ALWAYS_OFF, ON if 'off grid', ALWAYS_ON")
+	EmergencyPowerMode emergencyPowerOutputMode() default EmergencyPowerMode.ALWAYS_ON;
 
+	String webconsole_configurationFactory_nameHint() default "Hycube ESS [{id}]";
 }
